@@ -6,50 +6,87 @@ class Network {
   //if you are using android studio emulator, change localhost to 10.0.2.2
   var token;
 
-  var apiUrl = 'http://192.168.34.8/sekolah_app/api/';
-  //var apiUrl = 'https://kasir.mbcconsulting.id/api/';
+  //var apiUrl = 'http://192.168.34.8/sekolah_app/api/';
+  var apiUrl = 'https://sekolah.mbcconsulting.id/api/';
 
   var apiUrlLokal = 'http://192.168.34.6/kasir_api/public/api/';
 
-  _getToken() async {
+  Future<void> _getToken() async {
     try {
-      SharedPreferences localStorage = await SharedPreferences.getInstance();
+      final SharedPreferences localStorage =
+          await SharedPreferences.getInstance();
 
-      String? data = localStorage.getString('token');
+      var savedToken = localStorage.getString('token');
 
-      // cek null atau kosong
-      if (data == null || data.isEmpty) {
-        await localStorage.remove('token');
-        await localStorage.remove('user');
-        await localStorage.remove('shift_id');
-
-        await localStorage.remove('kategori');
-        await localStorage.remove('pencarian');
-        await localStorage.remove('stok');
-        await localStorage.remove('kategoriDalamContainer');
-        // await _logout(localStorage);
+      if (savedToken == null || savedToken.isEmpty) {
+        await _clearLocalStorage(localStorage);
+        token = '';
         return;
       }
 
-      var decoded = jsonDecode(data);
+      token = savedToken;
 
-      token = decoded['token']?.toString() ?? '';
-
-      // cek token kosong
-      if (token.isEmpty) {
-        // await _logout(localStorage);
-        return;
-      }
-    } on FormatException catch (e) {
-      // jika json rusak
-      print("FormatException: $e");
-
-      SharedPreferences localStorage = await SharedPreferences.getInstance();
-
-      //  await _logout(localStorage);
+      print('Token: $token');
     } catch (e) {
-      print("Error get token: $e");
+      print('Error get token: $e');
+
+      final SharedPreferences localStorage =
+          await SharedPreferences.getInstance();
+
+      //   await _clearLocalStorage(localStorage);
+      token = '';
     }
+  }
+
+  Future<void> _clearLocalStorage(SharedPreferences localStorage) async {
+    await localStorage.remove('token');
+    await localStorage.remove('user');
+    await localStorage.remove('shift_id');
+    await localStorage.remove('kategori');
+    await localStorage.remove('pencarian');
+    await localStorage.remove('stok');
+    await localStorage.remove('kategoriDalamContainer');
+  }
+
+  Future<http.Response> postMultipart({
+    required String addr,
+    required Map<String, String> fields,
+    String? fileField,
+    String? filePath,
+    String? fileName,
+  }) async {
+    await _getToken();
+
+    final Uri url = Uri.parse('$apiUrl$addr');
+
+    final http.MultipartRequest request = http.MultipartRequest('POST', url);
+
+    request.headers.addAll({
+      'Accept': 'application/json',
+      'Authorization': 'Bearer $token',
+    });
+
+    request.fields.addAll(fields);
+
+    if (fileField != null && filePath != null && filePath.isNotEmpty) {
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          fileField,
+          filePath,
+          filename: fileName,
+        ),
+      );
+    }
+
+    final http.StreamedResponse streamedResponse = await request.send();
+
+    final http.Response response = await http.Response.fromStream(
+      streamedResponse,
+    );
+
+    await _checkUnauthorized(response);
+
+    return response;
   }
 
   authData(data, addr) async {

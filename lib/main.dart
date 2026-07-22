@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:sekolah_app/utama/home.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:device_preview/device_preview.dart';
+
 import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'dart:async';

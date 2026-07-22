@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:sekolah_app/core/api.dart';
 import 'package:sekolah_app/utama/home.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -55,42 +58,29 @@ class _LoginPageState extends State<Login> {
               child: Column(
                 children: [
                   Container(
-                    width: 92,
-                    height: 92,
+                    width: 130,
+                    height: 130,
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(28),
+                      //color: Colors.white,
+                      borderRadius: BorderRadius.circular(32),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.18),
+                          color: Color(0xFF1D4ED8),
                           blurRadius: 24,
                           offset: const Offset(0, 12),
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.school_rounded,
-                      size: 52,
-                      color: Color(0xFF2563EB),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(32),
+                      child: Image.asset('images/os.png', fit: BoxFit.contain),
                     ),
                   ),
 
                   const SizedBox(height: 24),
 
                   const Text(
-                    'EduSchool',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-
-                  const SizedBox(height: 6),
-
-                  const Text(
-                    'Masuk ke aplikasi sekolah',
+                    'Masuk ke aplikasi sekola',
                     style: TextStyle(fontSize: 16, color: Colors.white70),
                   ),
 
@@ -139,7 +129,7 @@ class _LoginPageState extends State<Login> {
                             controller: emailController,
                             keyboardType: TextInputType.emailAddress,
                             decoration: inputDecoration(
-                              label: 'Email / NISN',
+                              label: 'Email / NIPD',
                               icon: Icons.email_rounded,
                             ),
                             validator: (value) {
@@ -205,7 +195,7 @@ class _LoginPageState extends State<Login> {
                             width: double.infinity,
                             height: 56,
                             child: ElevatedButton(
-                              onPressed: isLoading ? null : login,
+                              onPressed: isLoading ? null : _login,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF2563EB),
                                 foregroundColor: Colors.white,
@@ -300,78 +290,104 @@ class _LoginPageState extends State<Login> {
     );
   }
 
-  void _login() async {
+  Future<void> _login() async {
+    final email = emailController.text.trim();
+    final password = passwordController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Email dan password wajib diisi')),
+      );
+      return;
+    }
+
     setState(() {
-      _isLoading = true;
+      isLoading = true;
     });
 
     try {
-      var data = {'email': email, 'password': password};
-      //   print(password);
+      final data = {'email': email, 'password': password};
 
-      //   const String _url = 'https://absensi.mbcconsulting.id/api/login_sanctum';
+      const String url = 'login-siswa';
 
-      const String url = 'login_sanctum';
-
-      var res = await Network().authData(data, url);
-      var body = json.decode(res.body);
+      final res = await Network().authData(data, url);
+      final body = json.decode(res.body);
 
       print(body);
 
-      //prbody['message']);
+      if (res.statusCode == 200 && body['success'] == true) {
+        final SharedPreferences localStorage =
+            await SharedPreferences.getInstance();
 
-      if (body['message'] == '404') {
-        setState(() {
-          _isLoading = false;
-        });
+        // Simpan token tanpa json.encode agar mudah dipakai lagi
+        await localStorage.setString('token', body['token']);
+        await localStorage.setString('user', json.encode(body['user']));
 
-        _showMyDialog();
+        if (!mounted) return;
 
-        return;
-      }
-
-      if (body['success'] == true) {
-        SharedPreferences localStorage = await SharedPreferences.getInstance();
-        localStorage.setString('token', json.encode(body['token']));
-        localStorage.setString('user', json.encode(body['user']));
-        localStorage.setString('kode_toko', body['kode_toko']);
-        localStorage.setString('kategori', body['kategori']);
-        localStorage.setString('pencarian', body['pencarian']);
-        localStorage.setString('stok', body['stok']);
-        localStorage.setString(
-          'kategoriDalamContainer',
-          body['kategoriDalamContainer'],
-        );
-
-        localStorage.setString('ip', json.encode(body['ip_address']));
-
-        Navigator.push(
+        Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const Home(title: '')),
         );
       } else {
-        return EasyLoading.show(status: body['message']);
+        final message = body['message'] ?? 'Login gagal';
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message), backgroundColor: Colors.red),
+        );
       }
-    } on Exception catch (exception) {
-      // only executed if error is of type Exception
+    } on FormatException catch (e) {
+      print('FormatException: $e');
 
-      print('exception ${exception.toString()}');
+      if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(exception.toString())));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Response server tidak valid'),
+          backgroundColor: Colors.red,
+        ),
+      );
     } catch (error) {
-      print('exception ${error.toString()}');
-      // EasyLoading.show(status: error.toString());
+      print('Error login: $error');
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
-      // executed for errors of all types other than Exception
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString()), backgroundColor: Colors.red),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
+  }
 
-    setState(() {
-      _isLoading = false;
-    });
+  Future<void> _showMyDialog() async {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false, // user must tap button!
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('AlertDialog Title'),
+          content: const SingleChildScrollView(
+            child: ListBody(
+              children: <Widget>[Text('Password Or Email are wrong')],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Ok'),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
   }
 }
