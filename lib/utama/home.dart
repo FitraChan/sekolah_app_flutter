@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 //import 'package:flutter_barcode_scanner/flutter_barcode_scanner.dart';
 import 'package:intl/intl.dart';
 import 'package:sekolah_app/absensi/absen.dart';
+import 'package:sekolah_app/jadwal/jadwal_page.dart';
 import 'package:sekolah_app/pembayaran/menuBayar.dart';
 import 'package:sekolah_app/pembayaran/pembayaran.dart';
 import 'package:sekolah_app/pengumuman/pengumumanDetail.dart';
@@ -362,6 +363,34 @@ class _HomeState extends State<Home> {
                   ),
                 ],
               ),
+
+              const SizedBox(height: 16),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: menuCard(
+                      title: 'Jadwal',
+                      subtitle: 'Lihat jadwal pelajaran siswa',
+                      icon: Icons.schedule_rounded,
+                      color: const Color(0xFF8B5CF6),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const JadwalPage(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(width: 16),
+
+                  const Expanded(child: SizedBox()),
+                ],
+              ),
+
               const SizedBox(height: 20),
             ],
           ),

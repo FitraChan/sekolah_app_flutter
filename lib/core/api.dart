@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,43 +51,48 @@ class Network {
 
   Future<http.Response> postMultipart({
     required String addr,
+    required String token,
     required Map<String, String> fields,
     String? fileField,
     String? filePath,
+    Uint8List? fileBytes,
     String? fileName,
   }) async {
-    await _getToken();
+    var uri = apiUrl + addr;
+    final Uri url = Uri.parse(uri);
 
-    final Uri url = Uri.parse('$apiUrl$addr');
-
-    final http.MultipartRequest request = http.MultipartRequest('POST', url);
+    final request = http.MultipartRequest('POST', url);
 
     request.headers.addAll({
-      'Accept': 'application/json',
       'Authorization': 'Bearer $token',
+      'Accept': 'application/json',
     });
 
     request.fields.addAll(fields);
 
-    if (fileField != null && filePath != null && filePath.isNotEmpty) {
-      request.files.add(
-        await http.MultipartFile.fromPath(
-          fileField,
-          filePath,
-          filename: fileName,
-        ),
-      );
+    if (fileField != null && fileName != null) {
+      if (fileBytes != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            fileField,
+            fileBytes,
+            filename: fileName,
+          ),
+        );
+      } else if (filePath != null && filePath.isNotEmpty) {
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            fileField,
+            filePath,
+            filename: fileName,
+          ),
+        );
+      }
     }
 
-    final http.StreamedResponse streamedResponse = await request.send();
+    final streamedResponse = await request.send();
 
-    final http.Response response = await http.Response.fromStream(
-      streamedResponse,
-    );
-
-    await _checkUnauthorized(response);
-
-    return response;
+    return http.Response.fromStream(streamedResponse);
   }
 
   authData(data, addr) async {

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class DetailTugasPage extends StatefulWidget {
   final int transAjarId;
@@ -247,18 +248,25 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
     });
 
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? token = prefs.getString('token');
+
       final response = await Network().postMultipart(
-        addr: 'simpan-tugas',
+        addr: 'simpantugas',
+        token: token.toString(),
         fields: {
           'idtransajar': widget.transAjarId.toString(),
           'jawaban_tugas': jawaban,
         },
         fileField: 'file_jawaban',
         filePath: _fileJawaban?.path,
+        fileBytes: _fileJawaban?.bytes,
         fileName: _fileJawaban?.name,
       );
 
       Map<String, dynamic> responseData = {};
+
+      print(response.body);
 
       if (response.body.isNotEmpty) {
         try {
@@ -426,7 +434,7 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
 
                     TextButton(
                       onPressed: () {
-                        //_bukaFileJawaban(fileJawabanLama);
+                        _bukaFileJawaban(fileJawabanLama);
                       },
                       child: const Text('Lihat'),
                     ),
@@ -606,6 +614,56 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _bukaFileJawaban(String? fileUrl) async {
+    if (fileUrl == null || fileUrl.trim().isEmpty) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('File jawaban tidak tersedia.'),
+          backgroundColor: Color(0xFFDC2626),
+        ),
+      );
+
+      return;
+    }
+
+    try {
+      String url = fileUrl.trim();
+
+      // Jika API hanya mengirim path relatif
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        final String baseUrl = apiUrl.replaceAll(RegExp(r'/api/?$'), '');
+
+        url = '$baseUrl/${url.replaceFirst(RegExp(r'^/+'), '')}';
+      }
+
+      final Uri uri = Uri.parse(url);
+
+      if (!uri.hasScheme || (uri.scheme != 'http' && uri.scheme != 'https')) {
+        throw Exception('URL file jawaban tidak valid.');
+      }
+
+      final bool berhasilDibuka = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!berhasilDibuka) {
+        throw Exception('File jawaban tidak dapat dibuka.');
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: const Color(0xFFDC2626),
+        ),
+      );
+    }
   }
 
   Future<void> _pilihFileJawaban() async {
@@ -1089,7 +1147,9 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
               _buildInfoRow(
                 icon: Icons.access_time,
                 label: 'Tanggal submit',
-                value: _detTransAjar?['tgl_submit']?.toString() ?? '-',
+                value: formatTanggalJam(
+                  _detTransAjar?['tgl_submit']?.toString() ?? '-',
+                ),
               ),
               const SizedBox(height: 10),
               _buildInfoRow(

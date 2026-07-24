@@ -20,12 +20,22 @@ class TugasService {
   static Future<TugasResponse> getTugas() async {
     final response = await Network().getData_get(baseUrl);
 
-    Map<String, dynamic> responseData = {};
+    Map<String, dynamic> responseData;
 
     try {
-      responseData = jsonDecode(response.body) as Map<String, dynamic>;
+      final dynamic decoded = jsonDecode(response.body);
+
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException();
+      }
+
+      responseData = decoded;
+      print(responseData['tugas']);
     } catch (_) {
-      throw Exception('Respons server tidak valid.');
+      throw Exception(
+        // print();
+        'Respons server tidak valid. Status: ${response.statusCode}',
+      );
     }
 
     if (response.statusCode == 401) {
@@ -38,23 +48,52 @@ class TugasService {
       );
     }
 
-    final List<dynamic> tugasData = responseData['tugas'] is List
+    final List<TugasModel> daftarTugas = [];
+
+    print(responseData['tugas']);
+
+    final List<dynamic> jadwalData = responseData['tugas'] is List
         ? responseData['tugas'] as List<dynamic>
         : [];
+
+    for (final dynamic jadwalItem in jadwalData) {
+      if (jadwalItem is! Map<String, dynamic>) {
+        continue;
+      }
+
+      final dynamic mapelData = jadwalItem['mapel'];
+
+      final String namaMapel = mapelData is Map<String, dynamic>
+          ? mapelData['nama_mapel']?.toString() ??
+                mapelData['nama']?.toString() ??
+                'Mata pelajaran'
+          : 'Mata pelajaran';
+
+      final dynamic transAjarData =
+          jadwalItem['trans_ajar'] ?? jadwalItem['transAjar'];
+
+      if (transAjarData is! List) {
+        continue;
+      }
+
+      for (final dynamic tugasItem in transAjarData) {
+        if (tugasItem is! Map<String, dynamic>) {
+          continue;
+        }
+
+        daftarTugas.add(TugasModel.fromJson(tugasItem, namaMapel: namaMapel));
+      }
+    }
 
     final List<dynamic> quizData = responseData['quiz'] is List
         ? responseData['quiz'] as List<dynamic>
         : [];
 
-    return TugasResponse(
-      tugas: tugasData
-          .whereType<Map<String, dynamic>>()
-          .map(TugasModel.fromJson)
-          .toList(),
-      quiz: quizData
-          .whereType<Map<String, dynamic>>()
-          .map(QuizModel.fromJson)
-          .toList(),
-    );
+    final List<QuizModel> daftarQuiz = quizData
+        .whereType<Map<String, dynamic>>()
+        .map(QuizModel.fromJson)
+        .toList();
+
+    return TugasResponse(tugas: daftarTugas, quiz: daftarQuiz);
   }
 }

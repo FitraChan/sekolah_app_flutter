@@ -4,6 +4,7 @@ class TugasModel {
   final String? deskripsi;
   final String? tanggalBatas;
   final String? namaMapel;
+  final String? batasSubmit;
 
   const TugasModel({
     required this.id,
@@ -11,18 +12,20 @@ class TugasModel {
     this.deskripsi,
     this.tanggalBatas,
     this.namaMapel,
+    this.batasSubmit,
   });
 
-  factory TugasModel.fromJson(Map<String, dynamic> json) {
+  factory TugasModel.fromJson(
+    Map<String, dynamic> json, {
+    required String namaMapel,
+  }) {
     return TugasModel(
       id: int.tryParse(json['id']?.toString() ?? '') ?? 0,
-      judul: json['judul_tugas']?.toString() ?? 'Tugas',
-      deskripsi:
-          json['deskripsi_tugas']?.toString() ?? json['keterangan']?.toString(),
-      tanggalBatas: json['tgl_batas_submit']?.toString(),
-      namaMapel:
-          json['nama_mapel']?.toString() ??
-          json['mapel']?['nama_mapel']?.toString(),
+      judul: json['judul_tugas']?.toString().trim().isNotEmpty == true
+          ? json['judul_tugas'].toString()
+          : '-',
+      namaMapel: namaMapel,
+      batasSubmit: json['tgl_batas_submit']?.toString(),
     );
   }
 }
