@@ -73,15 +73,11 @@ class _LoginPageState extends State<Login> {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(32),
-                      child: Image.asset('images/os.png', fit: BoxFit.contain),
+                      child: Image.asset(
+                        'images/logo_white.png',
+                        fit: BoxFit.contain,
+                      ),
                     ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  const Text(
-                    'Masuk ke aplikasi sekola',
-                    style: TextStyle(fontSize: 16, color: Colors.white70),
                   ),
 
                   const SizedBox(height: 36),

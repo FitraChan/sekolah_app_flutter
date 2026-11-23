@@ -266,8 +266,6 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
 
       Map<String, dynamic> responseData = {};
 
-      print(response.body);
-
       if (response.body.isNotEmpty) {
         try {
           final dynamic decoded = jsonDecode(response.body);
@@ -881,7 +879,7 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
           ? filePath.substring(1)
           : filePath;
 
-      fileUrl = 'https://sekolah.mbcconsulting.id/storage/$path';
+      fileUrl = 'https://aplikasisekolah.mbcconsulting.id/storage/$path';
     }
 
     final Uri? uri = Uri.tryParse(fileUrl);
@@ -999,7 +997,7 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
     );
   }
 
-  static const String apiUrl = 'https://sekolah.mbcconsulting.id/';
+  static const String apiUrl = 'https://aplikasisekolah.mbcconsulting.id/';
 
   String _getFileUrl() {
     final String filePath = _textValue('url_tugas', defaultValue: '').trim();

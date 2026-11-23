@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sekolah_app/pembayaran/bayarCicilan.dart';
 import 'package:sekolah_app/pembayaran/bayarTagihan.dart';
 import 'package:sekolah_app/pembayaran/pembayaran.dart';
 
@@ -43,64 +44,68 @@ class MenuBayar extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              Row(
-                children: [
-                  Expanded(
-                    child: _paymentMenuCard(
-                      context: context,
-                      title: 'History Bayar',
-                      subtitle: 'Lihat riwayat pembayaran siswa',
-                      icon: Icons.history_rounded,
-                      color: const Color(0xFF3B82F6),
-                      onTap: () {
-                        // Aktifkan setelah halaman HistoryBayar dibuat.
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final isMobile = constraints.maxWidth < 600;
 
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const PembayaranPage(),
-                          ),
-                        );
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Halaman history pembayaran belum dibuat.',
+                  return GridView.count(
+                    crossAxisCount: isMobile ? 2 : 3,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: isMobile ? 0.85 : 1.2,
+                    children: [
+                      _paymentMenuCard(
+                        context: context,
+                        title: 'History Bayar',
+                        subtitle: 'Lihat riwayat pembayaran siswa',
+                        icon: Icons.history_rounded,
+                        color: const Color(0xFF3B82F6),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const PembayaranPage(),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _paymentMenuCard(
-                      context: context,
-                      title: 'Bayar Tagihan',
-                      subtitle: 'Lihat dan bayar tagihan siswa',
-                      icon: Icons.payments_rounded,
-                      color: const Color(0xFF10B981),
-                      onTap: () {
-                        // Aktifkan setelah halaman BayarTagihan dibuat.
+                          );
+                        },
+                      ),
 
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const BayarTagihan(),
-                          ),
-                        );
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Halaman bayar tagihan belum dibuat.',
+                      _paymentMenuCard(
+                        context: context,
+                        title: 'Bayar Ipaymu',
+                        subtitle: 'Bayar tagihan siswa lewat I-paymu',
+                        icon: Icons.payments_rounded,
+                        color: const Color(0xFF10B981),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const BayarTagihan(),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                          );
+                        },
+                      ),
+
+                      _paymentMenuCard(
+                        context: context,
+                        title: 'Bayar Cicilan',
+                        subtitle: 'Lihat dan bayar tagihan siswa',
+                        icon: Icons.price_change_rounded,
+                        color: const Color(0xFF6366F1),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const InputCicilan(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),

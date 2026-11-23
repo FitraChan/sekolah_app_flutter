@@ -10,6 +10,7 @@ class PengumumanService {
     final response = await Network().getData_get(baseUrl);
 
     if (response.statusCode != 200) {
+      print(response.body);
       throw Exception('Gagal mengambil pengumuman. Status: ${response.body}');
     }
 

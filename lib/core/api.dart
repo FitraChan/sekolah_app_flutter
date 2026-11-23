@@ -8,7 +8,7 @@ class Network {
   var token;
 
   //var apiUrl = 'http://192.168.34.8/sekolah_app/api/';
-  var apiUrl = 'https://sekolah.mbcconsulting.id/api/';
+  var apiUrl = 'https://aplikasisekolah.mbcconsulting.id/api/';
 
   var apiUrlLokal = 'http://192.168.34.6/kasir_api/public/api/';
 
